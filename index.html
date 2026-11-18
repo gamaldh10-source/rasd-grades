@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رصد الدرجات</title>
+<style>
+:root{--hl:#fff0b3;--bg:#eef2f6;--sf:#fff;--tx:#14213d;--mu:#5b6b82;--ac:#0e7c66;--ac2:#e0eeee;--bd:#cbd5e1}
+@media(prefers-color-scheme:dark){:root{--hl:#5a4a12;--bg:#10161f;--sf:#1a2330;--tx:#e8eef6;--mu:#98a8bf;--ac:#3fc1a5;--ac2:#1d3a3a;--bd:#33445a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Tahoma,"Segoe UI","Noto Naskh Arabic",sans-serif}
+header{text-align:center;padding:12px 8px;background:var(--sf);border-bottom:3px solid var(--ac)}
+header div{font-weight:700;line-height:1.7}header h1{margin:6px 0 0;font-size:20px;color:var(--ac)}
+button,select,input,textarea{font:inherit}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+button.tb{background:var(--ac2);color:var(--tx);border:1px solid var(--bd)}
+button.tb.on{background:var(--ac);color:#fff}
+button.x{background:none;color:var(--mu);padding:0 4px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:10px;margin:8px;padding:8px 10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+input[type=text],input[type=date],select,textarea{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:5px 8px}
+.sc{overflow:auto;max-height:68vh;margin:8px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}
+table{border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{border:1px solid var(--bd);padding:2px 4px;text-align:center;white-space:nowrap}
+th{background:var(--ac2)}
+.n{position:sticky;right:0;background:var(--sf);text-align:right;min-width:240px;z-index:2}
+th.n{background:var(--ac2)}
+.sc th{position:sticky;top:0;z-index:3}
+.sc tr:nth-child(2) th{top:var(--h1,0px)}
+.sc th.n{z-index:5}
+tr.top td{background:var(--hl)}
+td.hl{background:var(--hl)!important}
+.rk{font-weight:700}
+.cell{width:46px;text-align:center;border:1px solid var(--bd);border-radius:4px;background:var(--bg);color:var(--tx);padding:3px 0}
+.s{background:var(--ac2);font-weight:700}
+.mu{color:var(--mu);font-size:13px}
+#fb{position:fixed;bottom:0;left:0;right:0;background:var(--sf);border-top:2px solid var(--ac);padding:8px;display:flex;gap:10px;justify-content:center;z-index:9}
+#fb button{min-width:80px;padding:10px}
+#lk{text-align:center;padding:50px 16px}#lk input{font-size:24px;text-align:center;width:150px;letter-spacing:6px}
+[hidden]{display:none!important}
+.wn{border-radius:6px;padding:0 6px}
+.w1{background:#ffe066;color:#14213d}.w2{background:#ffa94d;color:#14213d}.w3{background:#ff6b6b;color:#14213d}
+.cd{display:inline-block;border-radius:10px;padding:0 6px;margin-inline-start:4px;font-size:12px;color:#14213d;border:1px solid #14213d}
+.cd.one{font-weight:700;outline:2px solid #b3261e}
+.rf{display:inline-block;background:#8e44ad;color:#fff;border-radius:10px;padding:0 6px;margin-inline-start:4px;font-size:12px}
+button.tb.dmon{background:#8e44ad;color:#fff;border-color:#8e44ad}
+.dmn{border-right:4px solid #8e44ad;padding-right:4px}
+.cell.cap{background:var(--hl)}.cell.ov{background:#ff6b6b;color:#14213d}
+label{white-space:nowrap}
+</style></head><body>
+<header><div>مديرية التربية والتعليم بدمياط</div><div>إدارة فارسكور التعليمية</div><div>مدرسة محمد حسن الزيات للتعليم الأساسي</div><h1>رصد الدرجات</h1></header>
+<div id="lk" hidden></div>
+<main id="app" hidden></main>
+<div id="fb" hidden><button data-q="غ">غ</button><button data-q="غم">غ.م</button><button data-q="" style="background:var(--mu)">مسح</button></div>
+<input type="file" id="fl" accept=".json" hidden>
+<script>
+const $=s=>document.querySelector(s),AR='٠١٢٣٤٥٦٧٨٩';
+const ar=x=>String(x).replace(/\d/g,d=>AR[d]).replace('.','٫');
+const lat=s=>String(s).replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[٫،,]/g,'.').trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>n==null?'–':ar(Math.round(n*100)/100);
+const dv=v=>v==='غم'?'غ.م':typeof v==='number'?ar(v):(v||'');
+let S={pin:null,rec:null,cls:[]};
+try{S=JSON.parse(localStorage.getItem('rasd'))||S}catch(e){}
+mig();
+const save=()=>{try{localStorage.setItem('rasd',JSON.stringify(S))}catch(e){A('تعذر الحفظ على هذا الجهاز')}};
+let cur=0,tab=0,act=null,nx=null,mode=0;
+const MN=['سبتمبر','أكتوبر','نوفمبر','ديسمبر'],NM={t:'تقييم',h:'واجب',a:'سلوك ومواظبة'},MX={t:20,h:10,a:10};
+const W=[];for(let i=0;i<16;i++){const d=new Date(2026,8,12+7*i),e=new Date(2026,8,17+7*i);W.push({m:d.getMonth()-8,a:d.getDate(),sm:d.getMonth()+1,b:e.getDate(),em:e.getMonth()+1})}
+const wk=m=>W.map((w,i)=>i).filter(i=>W[i].m===m);
+const num=v=>v==='غ'?0:typeof v==='number'?v:null;
+const sum=a=>{a=a.map(num).filter(x=>x!==null);return a.length?a.reduce((x,y)=>x+y,0):null};
+const avg=a=>{a=a.map(num).filter(x=>x!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const mAvg=(s,m,c)=>s.v['p'+m]?num(s.v['o'+m+c]):avg(wk(m).map(i=>s.v['w'+i+c]));
+const mTot=(s,m)=>sum(['t','h','a'].map(c=>mAvg(s,m,c)));
+const T=s=>{const a=['t','h','a'].map(c=>avg([0,1,2,3].map(m=>mAvg(s,m,c)))),w=sum(a),e=sum([s.v.x0,s.v.x1]);return{a,w,e,y:w==null&&e==null?null:(w||0)+(e||0)}};
+const r2=x=>Math.round(x*100)/100;
+const OR=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر'];
+const TN={20:'العشرون',30:'الثلاثون',40:'الأربعون',50:'الخمسون',60:'الستون',70:'السبعون',80:'الثمانون',90:'التسعون'},UN=['','الحادي','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع'];
+const ord=n=>n<20?OR[n]:n<100?(n%10?UN[n%10]+' و'+TN[n-n%10]:TN[n]):'رقم '+ar(n);
+const gOf=n=>n.replace(/\s*[\d٠-٩]+\s*$/,'');
+function rankOf(list){const idx=list.map((x,i)=>i).filter(i=>list[i].y!=null&&!list[i].ex).sort((a,b)=>list[b].y-list[a].y||a-b),out=list.map(x=>x.ex?{n:0,dup:false,label:'دمج',ex:true,top:false}:null),dist=[];let prev=null,start=0;
+idx.forEach((i,k)=>{const y=r2(list[i].y);if(y!==prev){start=k+1;prev=y;dist.push(y);out[i]={n:start,dup:false}}else out[i]={n:start,dup:true}});
+const t5=new Set(dist.slice(0,5));idx.forEach(i=>{const o=out[i];o.label=ord(o.n)+(o.dup?' مكرر':'');o.top=t5.has(r2(list[i].y))});return out}
+function ranks(ci){const c=S.cls[ci],g=gOf(c.name),cl=rankOf(c.s.map(s=>({y:T(s).y,ex:!!s.dm}))),mates=S.cls.filter(x=>gOf(x.name)===g);let gr=null;
+if(mates.length>1){const all=[];mates.forEach(x=>x.s.forEach(s=>all.push({y:T(s).y,ex:!!s.dm,s})));const r=rankOf(all);gr=c.s.map(s=>r[all.findIndex(o=>o.s===s)])}
+return{cl,gr}}
+const inp=(i,k,mx,v)=>{const cp=/^w\d+a$/.test(k)&&mx<10;return `<input class="cell${cp?(typeof v==='number'&&v>mx?' ov':' cap'):''}" data-i="${i}" data-k="${k}" data-mx="${mx}"${cp?` title="السقف ${ar(mx)} بعد خصم الغياب"`:''} inputmode="decimal" value="${dv(v)}">`};
+
+function R(){
+const app=$('#app'),old=$('.sc'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0,c=S.cls[cur];
+$('#fb').hidden=true;act=null;
+if(sec>0){const y=window.scrollY;(sec===1?RA:RS)(app);window.scrollTo(0,y);return}
+let h=secBar()+topBar()+`<div class="box"><div class="row">${S.cls.map((x,i)=>`<button class="tb ${i==cur?'on':''}" data-c="${i}">${esc(x.name)}</button>`).join('')}</div>
+<div class="row"><select id="g"><option>الأول الإعدادي</option><option>الثاني الإعدادي</option></select><input type="text" id="cn" inputmode="numeric" placeholder="رقم الفصل" size="8"><button id="ac">إضافة صف</button>${c?'<button id="dc" style="background:#b3261e">حذف الصف</button>':''}</div></div>`;
+if(!c){app.innerHTML=h+'<div class="box mu">اختر الصف ورقم الفصل ثم اضغط «إضافة صف» لتبدأ.</div>'+tools();return}
+h+=alertsBox(c)+`<div class="box"><div class="row"><input type="text" id="sn" placeholder="اسم الطالب" size="26"><button id="as">إضافة طالب</button><button id="im" class="tb">لصق أسماء من إكسل</button></div>
+<div id="imp" hidden><textarea id="ta" rows="5" style="width:100%" placeholder="الصق الأسماء هنا، اسم في كل سطر"></textarea><button id="ia">إضافة الأسماء</button></div>
+<div class="mu">غ = غياب بدون عذر (تُحسب صفرًا) · غ.م = غياب بعذر (لا تُحسب). اضغط على الخانة فتظهر الأزرار أسفل الشاشة.</div></div>
+<div class="row" style="margin:0 8px">${MN.map((m,i)=>`<button class="tb ${tab==i?'on':''}" data-t="${i}">${m}</button>`).join('')}<button class="tb ${tab==4?'on':''}" data-t="4">الفصل وأعمال السنة</button></div>
+<div class="sc">${c.s.length?(tab<4?mTbl(c,tab):tTbl(c)):'<p class="mu" style="padding:12px">لا يوجد طلاب بعد. أضف الأسماء بالأعلى.</p>'}</div>`+tools();
+app.innerHTML=h;const sc=$('.sc');if(sc){const r1=sc.querySelector('tr');if(r1)sc.style.setProperty('--h1',r1.getBoundingClientRect().height+'px');sc.scrollLeft=sx;sc.scrollTop=sy}
+if(nx!=null){const l=document.querySelectorAll('.cell')[nx];l&&l.focus();nx=null}}
+
+const nm=(s,i)=>{const w=wInfo(s,TD());return `<td class="n"><button class="x" data-d="${i}" title="حذف">×</button><button class="tb" data-v="${i}" style="padding:1px 8px;font-size:12px;margin-inline:4px">عرض</button><button class="tb ${s.dm?'dmon':''}" data-dm="${i}" style="padding:1px 6px;font-size:12px;margin-inline-end:4px" title="طالب دمج: يُستبعد من الترتيب">دمج</button><span data-r="${i}" style="cursor:pointer" class="wn w${w.lv}${s.dm?' dmn':''}">${ar(i+1)}. ${esc(s.n)}</span>${w.rem!=null?`<span class="cd${w.rem===1?' one':''}" style="background:${LVC[w.lv]}" title="${ar(w.rem)} يوم متبقي على الإنذار ${LV[w.lv].n}">${ar(w.rem)}${w.rem===1?'!':''}</span>`:''}${w.rf?'<span class="rf" title="إحالة للأخصائي الاجتماعي">أخصائي</span>':''}</td>`};
+function mTbl(c,m){const ws=wk(m);
+let h=`<table><tr><th class="n" rowspan="2">الطالب</th>${ws.map(i=>`<th colspan="4">${ar(W[i].a)}/${ar(W[i].sm)} – ${ar(W[i].b)}/${ar(W[i].em)}</th>`).join('')}<th colspan="5">متوسط الشهر</th></tr><tr>`;
+h+=ws.map(()=>'<th>ت</th><th>و</th><th title="السلوك والمواظبة">س.م</th><th>مج</th>').join('')+'<th>ت</th><th>و</th><th title="السلوك والمواظبة">س.م</th><th>مج</th><th>يدوي</th></tr>';
+c.s.forEach((s,si)=>{h+='<tr>'+nm(s,si);
+ws.forEach(i=>{const a=['t','h','a'].map(k=>s.v['w'+i+k]);h+=a.map((v,j)=>`<td>${inp(si,'w'+i+'tha'[j],j==2?cap(s,i):MX['tha'[j]],v)}</td>`).join('')+`<td class="s">${fmt(sum(a))}</td>`});
+const p=s.v['p'+m];
+h+=['t','h','a'].map(k=>p?`<td>${inp(si,'o'+m+k,MX[k],s.v['o'+m+k])}</td>`:`<td>${fmt(mAvg(s,m,k))}</td>`).join('')+`<td class="s">${fmt(mTot(s,m))}</td><td><input type="checkbox" data-p="${m}" data-i="${si}" ${p?'checked':''}></td></tr>`});
+return h+'</table>'}
+
+function card(s){const t=T(s);let h=`<h3 style="margin:0 0 8px">${esc(s.n)} — ${esc(S.cls[cur].name)}</h3><div style="overflow-x:auto"><table style="margin:auto"><tr><th>الشهر</th><th>تقييم (${ar(20)})</th><th>واجب (${ar(10)})</th><th>سلوك ومواظبة (${ar(10)})</th><th>المجموع (${ar(40)})</th></tr>`;
+MN.forEach((m,i)=>{h+=`<tr><td>${m}</td>${['t','h','a'].map(k=>`<td>${fmt(mAvg(s,i,k))}</td>`).join('')}<td class="s">${fmt(mTot(s,i))}</td></tr>`});
+h+=`<tr class="s"><td>متوسط الفصل</td>${t.a.map(x=>`<td>${fmt(x)}</td>`).join('')}<td>${fmt(t.w)}</td></tr></table></div>`;
+h+=`<p>اختبار أكتوبر: ${dv(s.v.x0)||'–'} من ${ar(15)} · اختبار نوفمبر: ${dv(s.v.x1)||'–'} من ${ar(15)}<br>مجموع الاختبارين: ${fmt(t.e)} من ${ar(30)}</p><h3 style="margin:0 0 8px;color:var(--ac)">الدرجة الكلية (أعمال السنة): ${fmt(t.y)} من ${ar(70)}</h3>`;
+const rk=ranks(cur),ix=S.cls[cur].s.indexOf(s);h+=`<p>الترتيب في الفصل: ${rk.cl[ix]?rk.cl[ix].label:'–'}${rk.gr?` · الترتيب في الصف: ${rk.gr[ix]?rk.gr[ix].label:'–'}`:''}</p>`;
+const wi=wInfo(s,TD());if(s.ab&&s.ab.length)h+=`<p>غياب اليوم الكامل بدون عذر: ${ar(wi.tot)} يوم${wi.lv?' · الإنذار '+LV[wi.lv-1].n:''}${wi.rem!=null?' · المتبقي على الإنذار القادم: '+ar(wi.rem):''}</p>`;
+return h}
+function tTbl(c){const rk=ranks(cur),rl=x=>x?x.label:'–';let h=`<table><tr><th class="n">الطالب</th><th>متوسط التقييم (٢٠)</th><th>متوسط الواجب (١٠)</th><th>متوسط السلوك والمواظبة (١٠)</th><th>مجموع الفصل (٤٠)</th><th>اختبار أكتوبر (١٥)</th><th>اختبار نوفمبر (١٥)</th><th>مجموع الاختبارين (٣٠)</th><th>أعمال السنة (٧٠)</th><th>الترتيب في الفصل</th>${rk.gr?'<th>الترتيب في الصف</th>':''}</tr>`;
+c.s.forEach((s,i)=>{const t=T(s),a=rk.cl[i],b=rk.gr&&rk.gr[i];h+=`<tr${a&&a.top?' class="top"':''}>`+nm(s,i)+t.a.map(x=>`<td>${fmt(x)}</td>`).join('')+`<td class="s">${fmt(t.w)}</td><td>${inp(i,'x0',15,s.v.x0)}</td><td>${inp(i,'x1',15,s.v.x1)}</td><td class="s">${fmt(t.e)}</td><td class="s">${fmt(t.y)}</td><td class="rk">${rl(a)}</td>${rk.gr?`<td class="rk${b&&b.top?' hl':''}">${rl(b)}</td>`:''}</tr>`});
+return h+'</table>'}
+
+const topBar=()=>`<div class="box"><div class="row"><button id="bk">حفظ نسخة احتياطية</button><button id="mg" class="tb">دمج نسخة من جهاز آخر</button><button id="rs" class="tb">استرجاع نسخة</button></div></div>`;
+const tools=()=>`<div class="box"><div class="row"><button id="ex">تصدير إلى إكسل</button><button id="cp" class="tb">تغيير الرقم السري</button></div></div>`;
+
+function commit(t){const s=S.cls[cur].s[+t.dataset.i],k=t.dataset.k,mx=+t.dataset.mx;let x=lat(t.value),v;
+if(x==='')v=undefined;else if(/^غ\.?م$/.test(x))v='غم';else if(x==='غ')v='غ';else{v=parseFloat(x);if(isNaN(v)||v<0||v>mx){A('الدرجة يجب أن تكون بين ٠ و'+ar(mx)+(/^w\d+a$/.test(k)&&mx<10?' (السقف بعد خصم الغياب في هذا الأسبوع)':'')+' أو غ أو غ.م');R();return}}
+if(v===undefined)delete s.v[k];else s.v[k]=v;save();R()}
+
+document.addEventListener('change',e=>{const t=e.target;
+if(t.classList.contains('cell'))commit(t);
+else if(t.dataset.p!==undefined){const s=S.cls[cur].s[+t.dataset.i];if(t.checked)s.v['p'+t.dataset.p]=1;else delete s.v['p'+t.dataset.p];save();R()}
+else if(t.id==='fl'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.cls)throw 0;if(mode==1){if(await C('سيتم استبدال كل الصفوف والدرجات الحالية بالنسخة. متابعة؟')){S.cls=o.cls;if(o.cfg)S.cfg=o.cfg;mig();cur=0;save();R()}}else merge(o)}catch(x){A('الملف غير صالح')}};r.readAsText(f)}});
+document.addEventListener('focusin',e=>{if(e.target.classList.contains('cell')){act=e.target;$('#fb').hidden=false;act.select()}});
+document.addEventListener('focusout',e=>{if(e.target.classList.contains('cell'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.classList.contains('cell')){$('#fb').hidden=true}},200)});
+function nav(t,d){const all=[...document.querySelectorAll('.cell')],i=all.indexOf(t),tr=t.closest('tr');let g=null;
+if(d==='L')g=all[i+1];else if(d==='R')g=all[i-1];
+else{const rows=[...t.closest('table').querySelectorAll('tr')].filter(r=>r.querySelector('.cell')),ri=rows.indexOf(tr),col=[...tr.querySelectorAll('.cell')].indexOf(t);
+for(let r=ri+1;r<rows.length&&!g;r++)g=rows[r].querySelectorAll('.cell')[col]||null;
+for(let r=0;r<rows.length&&!g;r++)g=rows[r].querySelectorAll('.cell')[col+1]||null}
+if(!g)return false;
+if(t.value!==t.defaultValue){nx=all.indexOf(g);t.blur()}else g.focus();return true}
+document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cell'))return;
+const d=e.key==='Enter'?'D':e.key==='ArrowLeft'?'L':e.key==='ArrowRight'?'R':e.key==='Tab'?(e.shiftKey?'R':'L'):null;
+if(d){const ok=nav(t,d);if(ok||e.key!=='Tab')e.preventDefault()}});
+function planPaste(data,tg){const o={a:[],ok:0,bad:0,xr:0,xc:0,miss:0};
+data.forEach((line,r)=>{const vals=line.map(x=>lat(x.replace(/\s+/g,''))),any=vals.filter(x=>x!=='').length,row=tg[r];
+if(row==null){if(any)o.xr++;return}
+if(row===false){o.miss+=any;return}
+vals.forEach((x,j)=>{if(x==='')return;const d=row[j];if(!d){o.xc++;return}
+let v;if(/^غ\.?م$/.test(x))v='غم';else if(x==='غ')v='غ';else if(/^\d+(\.\d+)?$/.test(x)){v=parseFloat(x);if(v>d.mx){o.bad++;return}}else{o.bad++;return}
+o.a.push({i:d.i,k:d.k,v});o.ok++})});return o}
+function pasteGrid(t,tx){const c=S.cls[cur],rows=[...t.closest('table').querySelectorAll('tr')].filter(r=>r.querySelector('.cell')),ri=rows.indexOf(t.closest('tr')),k0=t.dataset.k,g0=k0[0],pos=[...document.querySelectorAll('.cell')].indexOf(t);
+const data=tx.split(/\r?\n/).map(r=>r.split('\t'));
+const tg=data.map((_,r)=>{const row=rows[ri+r];if(!row)return null;const cs=[...row.querySelectorAll('.cell')],st=cs.findIndex(x=>x.dataset.k===k0);if(st<0)return false;const o=[];for(let j=st;j<cs.length&&cs[j].dataset.k[0]===g0;j++)o.push({i:+cs[j].dataset.i,k:cs[j].dataset.k,mx:+cs[j].dataset.mx});return o});
+const p=planPaste(data,tg);p.a.forEach(d=>{c.s[d.i].v[d.k]=d.v});if(p.ok)save();nx=pos;R();
+const m=[p.ok?`تم لصق ${ar(p.ok)} درجة.`:'لم يتم لصق أي درجة.'];
+if(p.bad)m.push(`تم رفض ${ar(p.bad)} قيمة (أكبر من الحد الأقصى أو غير صالحة).`);
+if(p.xr)m.push(`تم تجاهل ${ar(p.xr)} صف زائد عن عدد الطلاب.`);
+if(p.xc)m.push(`تم تجاهل ${ar(p.xc)} قيمة زائدة عن الخانات المتاحة في الصف.`);
+if(p.miss)m.push(`تعذر لصق ${ar(p.miss)} قيمة لأن خانة الهدف غير مفعّلة لبعض الطلاب.`);
+A(m.join('\n'))}
+document.addEventListener('paste',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cell'))return;
+const tx=((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\r?\n$/,'');
+if(!/[\t\n]/.test(tx))return;e.preventDefault();pasteGrid(t,tx)});
+$('#fb').addEventListener('mousedown',e=>e.preventDefault());
+document.addEventListener('click',async e=>{const t=e.target,D=t.dataset,c=S.cls[cur];
+if(D.q!==undefined){if(act){act.value=D.q==='غم'?'غ.م':D.q;commit(act)}}
+else if(D.c!==undefined){cur=+D.c;R()}
+else if(D.t!==undefined){tab=+D.t;R()}
+else if(D.d!==undefined){if(await C('حذف هذا الطالب وكل درجاته؟')){c.s.splice(+D.d,1);save();R()}}
+else if(D.v!==undefined){dlg('',{no:1,w:560,html:card(c.s[+D.v])})}
+else if(D.r!==undefined){const s=c.s[+D.r],n=await P('تعديل الاسم',s.n);if(n&&n.trim()){s.n=n.trim();save();R()}}
+else if(t.id==='ac'){const n=`الصف ${$('#g').value} ${ar(lat($('#cn').value)||'١')}`;if(S.cls.some(x=>x.name===n))return A('هذا الصف موجود بالفعل');S.cls.push({name:n,s:[]});cur=S.cls.length-1;save();R()}
+else if(t.id==='dc'){if(await C('حذف هذا الصف بكل طلابه ودرجاته؟')){S.cls.splice(cur,1);cur=0;save();R()}}
+else if(t.id==='as'){const n=$('#sn').value.trim();if(n){c.s.push({n,v:{}});save();R();$('#sn').focus()}}
+else if(t.id==='im'){$('#imp').hidden=!$('#imp').hidden}
+else if(t.id==='ia'){$('#ta').value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(n=>c.s.push({n,v:{}}));save();R()}
+else if(t.id==='ex')exp();
+else if(t.id==='bk')dl('رصد-الدرجات-نسخة.json',JSON.stringify(S),'application/json');
+else if(t.id==='rs'){mode=1;$('#fl').click()}
+else if(t.id==='mg'){mode=2;$('#fl').click()}
+else if(t.id==='cp'){const p=await P('الرقم السري الجديد (٤ أرقام)');if(p!==null){if(/^\d{4}$/.test(lat(p))){S.pin=lat(p);save();A('تم تغيير الرقم السري')}else A('يجب أن يكون ٤ أرقام')}}
+});
+
+const lbl=k=>k[0]==='w'?`أسبوع ${ar(parseInt(k.slice(1))+1)} ${NM[k.slice(-1)]}`:k[0]==='x'?'اختبار '+(k[1]==0?'أكتوبر':'نوفمبر'):'شهر '+MN[k[1]]+' (يدوي)';
+async function merge(o){for(const oc of o.cls){const c=S.cls.find(x=>x.name===oc.name);if(!c){S.cls.push(oc);continue}
+if(!c.tt&&oc.tt)c.tt=oc.tt;
+for(const os of oc.s){const s=c.s.find(x=>x.n===os.n);if(!s){c.s.push(os);continue}
+if(os.dm&&!s.dm)s.dm=1;
+(os.ab||[]).forEach(a=>{s.ab=s.ab||[];if(!s.ab.some(b=>b.d===a.d&&!!b.f===!!a.f&&(b.p||0)===(a.p||0)))s.ab.push(a)});
+for(const k in os.v){const a=s.v[k],b=os.v[k];if(a===undefined)s.v[k]=b;else if(a!==b&&await C(`تعارض: ${s.n}
+${lbl(k)}
+الحالي: ${dv(a)}
+النسخة: ${dv(b)}
+موافق = اعتماد النسخة، إلغاء = إبقاء الحالي`))s.v[k]=b}}}
+save();R();A('تم الدمج')}
+
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
+function exp(){const c=S.cls[cur];if(!c)return;const q=x=>`"${String(x).replace(/"/g,'""')}"`,ev=v=>v==null?'':v==='غم'?'غ.م':typeof v==='number'?Math.round(v*100)/100:v;
+const L=['مديرية التربية والتعليم بدمياط','إدارة فارسكور التعليمية','مدرسة محمد حسن الزيات للتعليم الأساسي',c.name,''].map(q);
+const hd=['م','الاسم'];W.forEach((w,i)=>['تقييم','واجب','سلوك ومواظبة','مجموع'].forEach(t=>hd.push(`أسبوع ${i+1} (${w.a}/${w.sm}) ${t}`)));
+MN.forEach(m=>['تقييم','واجب','سلوك ومواظبة','مجموع'].forEach(t=>hd.push(m+' '+t)));
+hd.push('متوسط الفصل تقييم','متوسط الفصل واجب','متوسط الفصل سلوك ومواظبة','مجموع الفصل','اختبار أكتوبر','اختبار نوفمبر','مجموع الاختبارين','أعمال السنة','الترتيب في الفصل');const rk=ranks(cur);if(rk.gr)hd.push('الترتيب في الصف');L.push(hd.map(q).join(','));
+c.s.forEach((s,n)=>{const r=[n+1,s.n];W.forEach((w,i)=>{const a=['t','h','a'].map(k=>s.v['w'+i+k]);a.forEach(x=>r.push(ev(x)));r.push(ev(sum(a)))});
+[0,1,2,3].forEach(m=>{['t','h','a'].forEach(k=>r.push(ev(mAvg(s,m,k))));r.push(ev(mTot(s,m)))});
+const t=T(s);t.a.forEach(x=>r.push(ev(x)));r.push(ev(t.w),ev(s.v.x0),ev(s.v.x1),ev(t.e),ev(t.y),rk.cl[n]?rk.cl[n].label:'');if(rk.gr)r.push(rk.gr[n]?rk.gr[n].label:'');L.push(r.map(q).join(','))});
+dl(c.name+'.csv','\ufeff'+L.join('\r\n'),'text/csv')}
+
+function dlg(msg,o={}){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#0009;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px';
+d.innerHTML=`<div class="box" style="max-width:${o.w||380}px;width:100%;white-space:pre-line;max-height:90vh;overflow:auto">${o.html||`<p>${esc(msg)}</p>`}${o.input?`<input type="text" id="dI" style="width:100%" value="${esc(o.val||'')}">`:''}<div class="row"><button id="dY">موافق</button>${o.no?'':'<button id="dN" class="tb">إلغاء</button>'}</div></div>`;
+document.body.appendChild(d);const i=d.querySelector('#dI');if(i)i.focus();
+const done=v=>{d.remove();res(v)};d.querySelector('#dY').onclick=()=>done(o.input?i.value:true);const nb=d.querySelector('#dN');if(nb)nb.onclick=()=>done(o.input?null:false)})}
+const A=m=>dlg(m,{no:1}),C=m=>dlg(m),P=(m,v)=>dlg(m,{input:1,val:v});
+const rnd=()=>Array.from({length:8},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+function open(){$('#lk').hidden=true;$('#app').hidden=false;const hit=autoDm();R();if(hit&&hit.length)A('تم تمييز '+ar(hit.length)+' طلاب كـ«دمج» واستبعادهم من الترتيب:\n'+hit.join('\n')+'\n\nيمكنك تغيير ذلك بزر «دمج» بجوار اسم أي طالب.')}
+function lock(){const L=$('#lk');L.hidden=false;
+L.innerHTML=S.pin?'<h2>أدخل الرقم السري</h2><input type="password" id="pi" inputmode="numeric" maxlength="4"><p><button id="pg">دخول</button></p><p><a href="#" id="pf">نسيت الرقم؟</a></p>':'<h2>اختر رقمًا سريًا من ٤ أرقام</h2><input type="password" id="pi" inputmode="numeric" maxlength="4"><p><button id="ps">حفظ</button></p>'}
+document.addEventListener('click',async e=>{const t=e.target;
+if(t.id==='ps'){const v=lat($('#pi').value);if(!/^\d{4}$/.test(v))return A('يجب أن يكون ٤ أرقام');S.pin=v;S.rec=rnd();save();$('#lk').innerHTML=`<h2>كود الاسترجاع</h2><p>احفظه في ورقة الآن. تحتاجه لو نسيت الرقم السري.</p><h1 dir="ltr">${S.rec}</h1><button id="pk">حفظته، دخول</button>`}
+else if(t.id==='pk')open();
+else if(t.id==='pg'){if(lat($('#pi').value)===S.pin)open();else{A('الرقم السري غير صحيح');$('#pi').value=''}}
+else if(t.id==='pf'){e.preventDefault();const c=await P('اكتب كود الاسترجاع');if(c&&c.trim().toUpperCase()===S.rec){const n=lat(await P('الرقم السري الجديد (٤ أرقام)')||'');if(/^\d{4}$/.test(n)){S.pin=n;save();open()}else A('يجب أن يكون ٤ أرقام')}else if(c)A('الكود غير صحيح')}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pi')$(S.pin?'#pg':'#ps').click()});
+/* ===== المرحلة الثانية ===== */
+let sec=0,fq='';
+function mig(){S.cls=S.cls||[];const d={subj:'اللغة العربية',per:8,tn:'',days:[0,1,2,3,4],rn:3,rd:10};S.cfg=Object.assign(d,S.cfg||{});if(!S.cfg.rv){S.cfg.rn=3;S.cfg.rd=10;S.cfg.rv=1}if(!Array.isArray(S.cfg.days)||!S.cfg.days.length)S.cfg.days=[0,1,2,3,4]}
+const DN=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const LV=[{n:'الأصفر',c:5,t:7},{n:'البرتقالي',c:10,t:14},{n:'الأحمر',c:12,t:21}],LVC=['#ffe066','#ffa94d','#ff6b6b'];
+const D0=Date.UTC(2026,8,12);
+const dnum=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(x||'');return m?Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-D0)/864e5):null};
+const wkOf=x=>{const n=dnum(x);return n==null||n<0||n>=112?-1:Math.floor(n/7)};
+const dowN=n=>(((n+6)%7)+7)%7,isSch=n=>S.cfg.days.includes(dowN(n));
+const dow=x=>dowN(dnum(x));
+const prevSch=n=>{for(let m=n-1,k=0;k<14;m--,k++)if(isSch(m))return m;return null};
+const nextSch=n=>{for(let m=n+1,k=0;k<14;m++,k++)if(isSch(m))return m;return null};
+const todayISO=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const TD=()=>dnum(todayISO());
+const fdt=x=>{const [y,m,d]=x.split('-').map(Number);return ar(d)+'/'+ar(m)+'/'+ar(y)};
+const dd=()=>{const p=+S.cfg.per;return p>0?Math.floor(10/p):0};
+const abDed=a=>a.x?0:(a.f?(a.ps||[]).length:1)*dd();
+const dedWk=(s,i)=>(s.ab||[]).reduce((t,a)=>wkOf(a.d)===i?t+abDed(a):t,0);
+const cap=(s,i)=>Math.max(0,10-dedWk(s,i));
+function runsOf(s){const d=[...new Set((s.ab||[]).filter(a=>a.f&&!a.x).map(a=>dnum(a.d)))].filter(x=>x!=null).sort((a,b)=>a-b),r=[];
+d.forEach(n=>{const l=r[r.length-1];if(l&&nextSch(l.end)===n){l.end=n;l.len++}else r.push({start:n,end:n,len:1})});return{d,r}}
+function wInfo(s,tn){const{d,r}=runsOf(s),tot=d.length,mx=r.reduce((m,x)=>Math.max(m,x.len),0),last=r[r.length-1];let lv=0;
+LV.forEach((l,i)=>{if(tot>=l.t||mx>=l.c)lv=i+1});
+let rem=null;if(lv<3&&tot>0){const L=LV[lv];rem=L.t-tot;const ps=prevSch(tn);if(last&&ps!=null&&last.end>=ps)rem=Math.min(rem,L.c-last.len)}
+const n=+S.cfg.rn,D=+S.cfg.rd;let rf=false;if(n>=1)for(let k=n-1;k<d.length;k++)if(d[k]-d[k-n+1]<=D-1&&tn-d[k]<=D)rf=true;
+return{tot,mx,lv,rem,rf}}
+function alertsBox(c){const tn=TD(),m=[];c.s.forEach((s,i)=>{const w=wInfo(s,tn),n=ar(i+1)+'. '+s.n;if(w.lv===3)m.push(n+': وصل إلى الإنذار الأخير (الأحمر)');else if(w.rem===1)m.push(n+': بقي يوم واحد على الإنذار '+LV[w.lv].n);if(w.rf)m.push(n+': يُحال للأخصائي الاجتماعي (تكرر الغياب)')});
+return m.length?`<div class="box" style="background:var(--hl);white-space:pre-line"><b>تنبيهات</b>\n${esc(m.join('\n'))}</div>`:''}
+function recordAbs(c,o,full){const dn=dnum(o.dt),res={add:0,dup:0,cf:0,ids:[]};
+o.ids.forEach(i=>{const s=c.s[i];s.ab=s.ab||[];const same=s.ab.filter(a=>a.d===o.dt),fd=same.find(a=>a.f);
+if(full){if(fd){res.dup++;return}
+s.ab=s.ab.filter(a=>!(a.d===o.dt&&!a.f));
+const rec={d:o.dt,f:1,ps:[...((c.tt||{})[dowN(dn)]||[])]};if(o.x)rec.x=1;s.ab.push(rec);res.add++;res.ids.push(i)}
+else{if(fd){res.cf++;return}if(same.some(a=>a.p===o.p)){res.dup++;return}
+const rec={d:o.dt,f:0,p:o.p,pt:o.pt||0,tn:o.tn||''};if(o.sb)rec.sb=o.sb;if(o.x)rec.x=1;s.ab.push(rec);res.add++;res.ids.push(i)}});
+return res}
+const nz=s=>String(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+function autoDm(){if(S.dmInit)return null;const L=[[1,'أحمد السيد'],[13,'عمر أحمد'],[35,'نورين']],hit=[];
+S.cls.forEach(c=>L.forEach(([n,v])=>{const s=c.s[n-1];if(s&&!s.dm&&nz(s.n).startsWith(nz(v))){s.dm=1;hit.push(s.n+' ('+c.name+')')}}));
+if(hit.length){S.dmInit=1;save()}return hit}
+
+const secBar=()=>`<div class="row" style="margin:8px">${['الدرجات','الغياب','الإعدادات'].map((x,i)=>`<button class="tb ${sec==i?'on':''}" data-sec="${i}">${x}</button>`).join('')}</div>`;
+const clsBar=()=>`<div class="box"><div class="row">${S.cls.map((x,i)=>`<button class="tb ${i==cur?'on':''}" data-c="${i}">${esc(x.name)}</button>`).join('')}</div></div>`;
+
+function RA(app){const c=S.cls[cur];let h=secBar()+clsBar();
+if(!c){app.innerHTML=h+'<div class="box mu">أضف صفًا من قسم «الدرجات» أولًا.</div>';return}
+const tn=TD();
+h+=`<div class="box"><div class="row"><button id="abf">غياب يوم كامل</button><button id="abp" class="tb">غياب حصة</button></div><div class="mu">مادة: ${esc(S.cfg.subj)} · خصم كل حصة غابها الطالب: ${ar(dd())} من ${ar(10)} (يخفض سقف السلوك والمواظبة في أسبوع الغياب فقط).<br>الإنذارات تُحسب من غياب اليوم الكامل بدون عذر فقط، وغياب العذر لا يخصم ولا يدخل فيها.</div></div>`+alertsBox(c);
+let st='';c.s.forEach((s,i)=>{if(!(s.ab&&s.ab.length))return;const w=wInfo(s,tn),ex=new Set(s.ab.filter(a=>a.f&&a.x).map(a=>a.d)).size,ps=s.ab.reduce((t,a)=>t+(a.x?0:(a.f?(a.ps||[]).length:1)),0);
+st+=`<tr><td style="text-align:right"><span class="wn w${w.lv}">${ar(i+1)}. ${esc(s.n)}</span>${s.dm?' <span class="rf">دمج</span>':''}</td><td>${ar(w.tot)}</td><td>${ar(ex)}</td><td>${ar(ps)}</td><td>${w.lv?LV[w.lv-1].n:'–'}</td><td>${w.rem!=null?ar(w.rem)+(w.lv<3?' (الإنذار '+LV[w.lv].n+')':''):'–'}</td><td>${w.rf?'نعم':'–'}</td></tr>`});
+h+=`<div class="box"><b>حالة الإنذارات</b>${st?`<div style="overflow:auto"><table><tr><th>الطالب</th><th>أيام بدون عذر</th><th>أيام بعذر</th><th>حصص مخصومة</th><th>الإنذار</th><th>المتبقي</th><th>إحالة للأخصائي</th></tr>${st}</table></div>`:'<div class="mu">لا توجد سجلات غياب بعد.</div>'}</div>`;
+const rows=[];c.s.forEach((s,si)=>(s.ab||[]).forEach((a,ri)=>{if(fq===''||+fq===si)rows.push({s,si,a,ri})}));
+rows.sort((x,y)=>x.a.d<y.a.d?1:x.a.d>y.a.d?-1:x.si-y.si);
+h+=`<div class="box"><div class="row"><b>سجل الغياب</b><select id="fq"><option value="">كل الطلاب</option>${c.s.map((s,i)=>`<option value="${i}" ${fq!==''&&+fq===i?'selected':''}>${ar(i+1)}. ${esc(s.n)}</option>`).join('')}</select></div>`;
+h+=rows.length?`<div style="overflow:auto;max-height:50vh"><table><tr><th>التاريخ</th><th>اليوم</th><th>الطالب</th><th>النوع</th><th>المعلم / البديل</th><th>الخصم</th><th>عذر</th><th></th></tr>${rows.map(({s,si,a,ri})=>`<tr><td>${fdt(a.d)}</td><td>${DN[dow(a.d)]}</td><td style="text-align:right">${ar(si+1)}. ${esc(s.n)}</td><td>${a.f?'يوم كامل'+((a.ps||[]).length?' (حصصي: '+a.ps.map(ar).join('، ')+')':' (لا حصص لي)'):'حصة '+ar(a.p)+(a.pt===1?' (احتياطية)':a.pt===2?' (مبدَّلة)':'')}</td><td>${esc((a.tn||S.cfg.tn||'')+(a.sb?' / '+a.sb:''))}</td><td>${a.x?'–':ar(abDed(a))}</td><td><input type="checkbox" data-ax="${si}:${ri}" ${a.x?'checked':''}></td><td><button class="x" data-ad="${si}:${ri}" title="حذف">×</button></td></tr>`).join('')}</table></div>`:'<div class="mu">لا توجد سجلات.</div>';
+app.innerHTML=h+'</div>'}
+
+function RS(app){const g=S.cfg;let h=secBar()+`<div class="box"><b>المادة والخصم</b><div class="row"><label>اسم المادة <input type="text" data-cf="subj" value="${esc(g.subj)}" size="14"></label><label>عدد حصصها الأسبوعي <input type="text" inputmode="numeric" data-cf="per" value="${ar(g.per)}" size="4"></label><label>اسم المعلم <input type="text" data-cf="tn" value="${esc(g.tn||'')}" size="16"></label></div><div class="mu">الخصم لكل حصة غابها الطالب = ${ar(dd())} (١٠ ÷ عدد الحصص مع التقريب للأقل).</div></div>`;
+h+=`<div class="box"><b>أيام الدراسة</b><div class="row">${[0,1,2,3,4,5,6].map(n=>`<label><input type="checkbox" data-cd="${n}" ${g.days.includes(n)?'checked':''}> ${DN[n]}</label>`).join('')}</div><div class="mu">لا يُقبل غياب في يوم غير مفعّل، ولا يقطع الغياب المتصل. تقويم الأسابيع يبقى من السبت إلى الخميس.</div></div>`;
+h+=`<div class="box"><b>الإحالة للأخصائي الاجتماعي</b><div class="row"><label>عدد أيام الغياب بدون عذر <input type="text" inputmode="numeric" data-cf="rn" value="${ar(g.rn)}" size="4"></label><label>خلال (يومًا) <input type="text" inputmode="numeric" data-cf="rd" value="${ar(g.rd)}" size="4"></label></div><div class="mu">يُحتسب غياب اليوم الكامل بدون عذر فقط، سواء كانت الأيام متصلة أو منفصلة. تظهر العلامة إن وقع هذا العدد خلال هذه المدة وكان آخر غياب فيها قريبًا من اليوم.</div></div>`;
+const days=[...g.days].sort((a,b)=>a-b);
+S.cls.forEach((c,ci)=>{const cnt=Object.values(c.tt||{}).reduce((t,a)=>t+a.length,0);
+h+=`<div class="box"><b>الجدول الأسبوعي — ${esc(c.name)}</b><div class="mu">ضع علامة على الحصص التي تدرّسها في هذا الفصل (حصصك في الجدول: ${ar(cnt)} من ${ar(g.per)}).</div><div style="overflow:auto"><table><tr><th>اليوم</th>${[1,2,3,4,5,6,7,8].map(p=>`<th>${ar(p)}</th>`).join('')}</tr>${days.map(dy=>`<tr><td>${DN[dy]}</td>${[1,2,3,4,5,6,7,8].map(p=>`<td><input type="checkbox" data-tt="${ci}|${dy}|${p}" ${((c.tt||{})[dy]||[]).includes(p)?'checked':''}></td>`).join('')}</tr>`).join('')}</table></div></div>`});
+if(!S.cls.length)h+='<div class="box mu">أضف صفوفًا من قسم «الدرجات» لتظهر جداولها هنا.</div>';
+app.innerHTML=h}
+
+function FM(html,ok){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#0009;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px';
+d.innerHTML=`<div class="box" style="max-width:520px;width:100%;max-height:90vh;overflow:auto">${html}<div class="row"><button id="fY">حفظ</button><button id="fN" class="tb">إلغاء</button></div></div>`;document.body.appendChild(d);
+d.querySelector('#fN').onclick=()=>{d.remove();res(null)};
+d.querySelector('#fY').onclick=async()=>{const r=ok(d);if(r&&r.err){await A(r.err);return}d.remove();res(r)}})}
+async function addAbs(full){const c=S.cls[cur];if(!c)return A('اختر الصف أولًا');if(!c.s.length)return A('أضف طلابًا للصف أولًا');
+const t0=todayISO(),def=wkOf(t0)>=0?t0:'2026-09-13';
+const o=await FM(`<h3 style="margin:0 0 6px">${full?'غياب يوم كامل':'غياب حصة'} — ${esc(c.name)}</h3><div class="row"><label>التاريخ <input type="date" id="fd" value="${def}"></label></div>${full?'':`<div class="row"><label>الحصة <select id="fp">${[1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${ar(n)}</option>`).join('')}</select></label><label>النوع <select id="ft"><option value="0">حصتي العادية</option><option value="1">حصة احتياطية</option><option value="2">حصة مبدَّلة</option></select></label></div><div class="row"><label>المعلم <input type="text" id="fm" value="${esc(S.cfg.tn||'')}" size="14"></label><label>البديل <input type="text" id="fs2" size="14" placeholder="للاحتياطية أو المبدَّلة"></label></div>`}<div class="row"><label><input type="checkbox" id="fx"> غياب بعذر (لا يخصم ولا يدخل في الإنذارات)</label></div><div class="mu">اختر الطلاب الغائبين:</div><div style="max-height:240px;overflow:auto;border:1px solid var(--bd);border-radius:6px;padding:4px">${c.s.map((s,i)=>`<label style="display:block"><input type="checkbox" class="fs" value="${i}"> ${ar(i+1)}. ${esc(s.n)}</label>`).join('')}</div>`,d=>{
+const dt=d.querySelector('#fd').value;if(dnum(dt)==null)return{err:'اكتب تاريخًا صحيحًا'};
+if(wkOf(dt)<0)return{err:'التاريخ خارج أسابيع الفصل الدراسي الأول (من ١٢ سبتمبر ٢٠٢٦)'};
+if(!isSch(dnum(dt)))return{err:'يوم '+DN[dow(dt)]+' غير مفعّل كيوم دراسة. يمكنك تغيير أيام الدراسة من الإعدادات.'};
+const ids=[...d.querySelectorAll('.fs:checked')].map(x=>+x.value);if(!ids.length)return{err:'اختر طالبًا واحدًا على الأقل'};
+const r={dt,ids,x:d.querySelector('#fx').checked};
+if(!full){r.p=+d.querySelector('#fp').value;r.pt=+d.querySelector('#ft').value;r.tn=d.querySelector('#fm').value.trim();r.sb=d.querySelector('#fs2').value.trim();if(r.pt&&!r.sb)return{err:'اكتب اسم البديل للحصة الاحتياطية أو المبدَّلة'}}
+return r});
+if(!o)return;
+const tn=TD(),pre={};o.ids.forEach(i=>{const w=wInfo(c.s[i],tn);pre[i]={lv:w.lv,rf:w.rf}});
+const res=recordAbs(c,o,full);save();R();
+const m=[res.add?`تم تسجيل ${ar(res.add)} غياب.`:'لم يُسجَّل أي غياب جديد.'];
+if(res.dup)m.push(`تم تجاهل ${ar(res.dup)} لأنه مسجل من قبل.`);
+if(res.cf)m.push(`تم تجاهل ${ar(res.cf)} لأن الطالب مسجل غائبًا يومًا كاملًا في هذا التاريخ.`);
+const wk=wkOf(o.dt);
+res.ids.forEach(i=>{const s=c.s[i],w=wInfo(s,tn),n=ar(i+1)+'. '+s.n;
+if(w.lv>pre[i].lv)m.push(`${n}: وصل إلى الإنذار ${LV[w.lv-1].n}.`);else if(w.rem===1)m.push(`تنبيه — ${n}: بقي يوم واحد على الإنذار ${LV[w.lv].n}.`);
+if(w.rf&&!pre[i].rf)m.push(`${n}: يُحال إلى الأخصائي الاجتماعي (تكرر الغياب).`);
+const v=s.v['w'+wk+'a'];if(!o.x&&typeof v==='number'&&v>cap(s,wk))m.push(`${n}: درجة السلوك والمواظبة المسجلة لهذا الأسبوع (${ar(v)}) أعلى من السقف الجديد (${ar(cap(s,wk))}). عدّلها.`)});
+A(m.join('\n'))}
+
+document.addEventListener('click',async e=>{const t=e.target,D=t.dataset;
+if(D.sec!==undefined){sec=+D.sec;R();window.scrollTo(0,0)}
+else if(D.dm!==undefined){const s=S.cls[cur].s[+D.dm];if(s.dm)delete s.dm;else s.dm=1;save();R()}
+else if(t.id==='abf')addAbs(true);
+else if(t.id==='abp')addAbs(false);
+else if(D.ad!==undefined){const [si,ri]=D.ad.split(':').map(Number),s=S.cls[cur].s[si];if(await C('حذف سجل الغياب هذا؟')){s.ab.splice(ri,1);save();R()}}});
+document.addEventListener('change',async e=>{const t=e.target,D=t.dataset;
+if(D.cf!==undefined){const k=D.cf;if(k==='subj'||k==='tn')S.cfg[k]=t.value.trim();else{const n=parseInt(lat(t.value));if(!(n>=1&&n<=(k==='per'?40:k==='rn'?20:365))){await A('أدخل رقمًا صحيحًا');R();return}S.cfg[k]=n}save();R()}
+else if(D.cd!==undefined){const n=+D.cd,a=S.cfg.days.filter(x=>x!==n);if(t.checked)a.push(n);if(!a.length){await A('يجب تفعيل يوم دراسة واحد على الأقل');R();return}S.cfg.days=a.sort((x,y)=>x-y);save();R()}
+else if(D.tt!==undefined){const [ci,dy,p]=D.tt.split('|').map(Number),c=S.cls[ci];c.tt=c.tt||{};let a=c.tt[dy]||[];a=t.checked?[...new Set([...a,p])].sort((x,y)=>x-y):a.filter(x=>x!==p);if(a.length)c.tt[dy]=a;else delete c.tt[dy];save();R()}
+else if(D.ax!==undefined){const [si,ri]=D.ax.split(':').map(Number),a=S.cls[cur].s[si].ab[ri];if(t.checked)a.x=1;else delete a.x;save();R()}
+else if(t.id==='fq'){fq=t.value;R()}});
+
+lock();
+</script></body></html>
