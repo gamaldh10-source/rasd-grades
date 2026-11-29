@@ -37,11 +37,25 @@ th.n{background:var(--ac2)}
 #fb button{min-width:80px;padding:10px}
 #lk{text-align:center;padding:50px 16px}#lk input{font-size:24px;text-align:center;width:150px;letter-spacing:6px}
 [hidden]{display:none!important}
+:root{--hl:#fff1b8}@media(prefers-color-scheme:dark){:root{--hl:#5a4a10}}
+.sc th{position:sticky;top:0;height:28px;z-index:1}
+.sc tr:nth-child(2) th{top:28px}
+.sc th.n{z-index:3}
+td.n.tp{background:var(--hl)}
+#pr{display:none}
+@media print{@page{size:A4;margin:10mm}body>*:not(#pr){display:none!important}body{background:#fff}
+#pr{display:block!important;color:#000;background:#fff;direction:rtl}
+#pr table{width:100%;border-collapse:collapse;font-size:12px}
+#pr th,#pr td{border:1px solid #000;padding:3px 4px;text-align:center;white-space:normal;background:#fff;color:#000}
+#pr th{background:#eee}#pr td.nm{text-align:right}
+#pr thead{display:table-header-group}#pr tr{page-break-inside:avoid}
+#pr td.ph{border:0;font-weight:700;line-height:1.7;font-size:14px;padding-bottom:8px}}
 </style></head><body>
 <header><div>مديرية التربية والتعليم بدمياط</div><div>إدارة فارسكور التعليمية</div><div>مدرسة محمد حسن الزيات للتعليم الأساسي</div><h1>رصد الدرجات</h1></header>
 <div id="lk" hidden></div>
 <main id="app" hidden></main>
 <div id="fb" hidden><button data-q="غ">غ</button><button data-q="غم">غ.م</button><button data-q="" style="background:var(--mu)">مسح</button></div>
+<div id="pr"></div>
 <input type="file" id="fl" accept=".json" hidden>
 <script>
 const $=s=>document.querySelector(s),AR='٠١٢٣٤٥٦٧٨٩';
@@ -53,7 +67,20 @@ const dv=v=>v==='غم'?'غ.م':typeof v==='number'?ar(v):(v||'');
 let S={pin:null,rec:null,cls:[]};
 try{S=JSON.parse(localStorage.getItem('rasd'))||S}catch(e){}
 const save=()=>{try{localStorage.setItem('rasd',JSON.stringify(S))}catch(e){A('تعذر الحفظ على هذا الجهاز')}};
-let cur=0,tab=0,act=null,nx=null,mode=0;
+let cur=0,tab=0,act=null,nx=null,mode=0,RKm=new Map();
+const OU=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'],O1=['','الحادي','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع'],OT=['','','العشرون','الثلاثون','الأربعون','الخمسون','الستون','السبعون','الثمانون','التسعون'];
+const ord=n=>n<=10?OU[n]:n<20?O1[n-10]+' عشر':n<100?(n%10?O1[n%10]+' و'+OT[(n/10)|0]:OT[n/10]):ar(n);
+const gk=c=>c.name.replace(/\s*[٠-٩0-9]+\s*$/,'');
+const lab=(o,k)=>o&&o[k]?ord(o[k])+(o[k+'t']?' مكرر':''):'–';
+const multi=c=>S.cls.filter(x=>gk(x)===gk(c)).length>1;
+function ranks(){const M=new Map();
+const yr=s=>{const y=T(s).y;return y==null?null:Math.round(y*1e6)/1e6};
+const one=(list,key)=>{const ys=list.map(yr),ds=[...new Set(ys.filter(z=>z!=null))].sort((a,b)=>b-a);
+list.forEach((s,i)=>{const y=ys[i];if(y==null)return;const o=M.get(s)||{};o[key]=1+ys.filter(z=>z!=null&&z>y).length;o[key+'t']=ys.filter(z=>z===y).length>1;if(key==='c')o.top=ds.indexOf(y)<5;M.set(s,o)})};
+S.cls.forEach(c=>one(c.s,'c'));
+const g={};S.cls.forEach(c=>(g[gk(c)]=g[gk(c)]||[]).push(c));
+for(const k in g)if(g[k].length>1)one(g[k].flatMap(c=>c.s),'g');
+return M}
 const MN=['سبتمبر','أكتوبر','نوفمبر','ديسمبر'],NM={t:'تقييم',h:'واجب',a:'مواظبة'},MX={t:20,h:10,a:10};
 const W=[];for(let i=0;i<16;i++){const d=new Date(2026,8,12+7*i),e=new Date(2026,8,17+7*i);W.push({m:d.getMonth()-8,a:d.getDate(),sm:d.getMonth()+1,b:e.getDate(),em:e.getMonth()+1})}
 const wk=m=>W.map((w,i)=>i).filter(i=>W[i].m===m);
@@ -66,7 +93,7 @@ const T=s=>{const a=['t','h','a'].map(c=>avg([0,1,2,3].map(m=>mAvg(s,m,c)))),w=s
 const inp=(i,k,mx,v)=>`<input class="cell" data-i="${i}" data-k="${k}" data-mx="${mx}" inputmode="decimal" value="${dv(v)}">`;
 
 function R(){
-const app=$('#app'),old=$('.sc'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0,c=S.cls[cur];
+RKm=ranks();const app=$('#app'),old=$('.sc'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0,c=S.cls[cur];
 $('#fb').hidden=true;act=null;
 let h=topBar()+`<div class="box"><div class="row">${S.cls.map((x,i)=>`<button class="tb ${i==cur?'on':''}" data-c="${i}">${esc(x.name)}</button>`).join('')}</div>
 <div class="row"><select id="g"><option>الأول الإعدادي</option><option>الثاني الإعدادي</option></select><input type="text" id="cn" inputmode="numeric" placeholder="رقم الفصل" size="8"><button id="ac">إضافة صف</button>${c?'<button id="dc" style="background:#b3261e">حذف الصف</button>':''}</div></div>`;
@@ -79,14 +106,14 @@ h+=`<div class="box"><div class="row"><input type="text" id="sn" placeholder="ا
 app.innerHTML=h;const sc=$('.sc');if(sc){sc.scrollLeft=sx;sc.scrollTop=sy}
 if(nx!=null){const l=document.querySelectorAll('.cell')[nx];l&&l.focus();nx=null}}
 
-const nm=(s,i)=>`<td class="n"><button class="x" data-d="${i}" title="حذف">×</button><button class="tb" data-v="${i}" style="padding:1px 8px;font-size:12px;margin-inline:4px">عرض</button><span data-r="${i}" style="cursor:pointer">${ar(i+1)}. ${esc(s.n)}</span></td>`;
-function mTbl(c,m){const ws=wk(m);
-let h=`<table><tr><th class="n" rowspan="2">الطالب</th>${ws.map(i=>`<th colspan="4">${ar(W[i].a)}/${ar(W[i].sm)} – ${ar(W[i].b)}/${ar(W[i].em)}</th>`).join('')}<th colspan="5">متوسط الشهر</th></tr><tr>`;
+const nm=(s,i)=>{const o=RKm.get(s),tp=o&&o.top;return `<td class="n${tp?' tp':''}"><button class="x" data-d="${i}" title="حذف">×</button><button class="tb" data-v="${i}" style="padding:1px 8px;font-size:12px;margin-inline:4px">عرض</button><span data-r="${i}" style="cursor:pointer">${tp?'★ ':''}${ar(i+1)}. ${esc(s.n)}</span></td>`};
+function mTbl(c,m){const ws=wk(m),ex=m==1||m==2,xk='x'+(m-1);
+let h=`<table><tr><th class="n" rowspan="2">الطالب</th>${ws.map(i=>`<th colspan="4">${ar(W[i].a)}/${ar(W[i].sm)} – ${ar(W[i].b)}/${ar(W[i].em)}</th>`).join('')}<th colspan="5">متوسط الشهر</th>${ex?`<th rowspan="2">اختبار ${MN[m]} (${ar(15)})</th>`:''}</tr><tr>`;
 h+=ws.map(()=>'<th>ت</th><th>و</th><th>م</th><th>مج</th>').join('')+'<th>ت</th><th>و</th><th>م</th><th>مج</th><th>يدوي</th></tr>';
 c.s.forEach((s,si)=>{h+='<tr>'+nm(s,si);
 ws.forEach(i=>{const a=['t','h','a'].map(k=>s.v['w'+i+k]);h+=a.map((v,j)=>`<td>${inp(si,'w'+i+'tha'[j],MX['tha'[j]],v)}</td>`).join('')+`<td class="s">${fmt(sum(a))}</td>`});
 const p=s.v['p'+m];
-h+=['t','h','a'].map(k=>p?`<td>${inp(si,'o'+m+k,MX[k],s.v['o'+m+k])}</td>`:`<td>${fmt(mAvg(s,m,k))}</td>`).join('')+`<td class="s">${fmt(mTot(s,m))}</td><td><input type="checkbox" data-p="${m}" data-i="${si}" ${p?'checked':''}></td></tr>`});
+h+=['t','h','a'].map(k=>p?`<td>${inp(si,'o'+m+k,MX[k],s.v['o'+m+k])}</td>`:`<td>${fmt(mAvg(s,m,k))}</td>`).join('')+`<td class="s">${fmt(mTot(s,m))}</td><td><input type="checkbox" data-p="${m}" data-i="${si}" ${p?'checked':''}></td>${ex?`<td>${inp(si,xk,15,s.v[xk])}</td>`:''}</tr>`});
 return h+'</table>'}
 
 function card(s){const t=T(s);let h=`<h3 style="margin:0 0 8px">${esc(s.n)} — ${esc(S.cls[cur].name)}</h3><div style="overflow-x:auto"><table style="margin:auto"><tr><th>الشهر</th><th>تقييم (${ar(20)})</th><th>واجب (${ar(10)})</th><th>مواظبة (${ar(10)})</th><th>المجموع (${ar(40)})</th></tr>`;
@@ -94,12 +121,12 @@ MN.forEach((m,i)=>{h+=`<tr><td>${m}</td>${['t','h','a'].map(k=>`<td>${fmt(mAvg(s
 h+=`<tr class="s"><td>متوسط الفصل</td>${t.a.map(x=>`<td>${fmt(x)}</td>`).join('')}<td>${fmt(t.w)}</td></tr></table></div>`;
 h+=`<p>اختبار أكتوبر: ${dv(s.v.x0)||'–'} من ${ar(15)} · اختبار نوفمبر: ${dv(s.v.x1)||'–'} من ${ar(15)}<br>مجموع الاختبارين: ${fmt(t.e)} من ${ar(30)}</p><h3 style="margin:0 0 8px;color:var(--ac)">الدرجة الكلية (أعمال السنة): ${fmt(t.y)} من ${ar(70)}</h3>`;
 return h}
-function tTbl(c){let h=`<table><tr><th class="n">الطالب</th><th>متوسط التقييم (٢٠)</th><th>متوسط الواجب (١٠)</th><th>متوسط المواظبة (١٠)</th><th>مجموع الفصل (٤٠)</th><th>اختبار أكتوبر (١٥)</th><th>اختبار نوفمبر (١٥)</th><th>مجموع الاختبارين (٣٠)</th><th>أعمال السنة (٧٠)</th></tr>`;
-c.s.forEach((s,i)=>{const t=T(s);h+='<tr>'+nm(s,i)+t.a.map(x=>`<td>${fmt(x)}</td>`).join('')+`<td class="s">${fmt(t.w)}</td><td>${inp(i,'x0',15,s.v.x0)}</td><td>${inp(i,'x1',15,s.v.x1)}</td><td class="s">${fmt(t.e)}</td><td class="s">${fmt(t.y)}</td></tr>`});
+function tTbl(c){const mu=multi(c);let h=`<table><tr><th class="n">الطالب</th><th>متوسط التقييم (٢٠)</th><th>متوسط الواجب (١٠)</th><th>متوسط المواظبة (١٠)</th><th>مجموع الفصل (٤٠)</th><th>اختبار أكتوبر (١٥)</th><th>اختبار نوفمبر (١٥)</th><th>مجموع الاختبارين (٣٠)</th><th>أعمال السنة (٧٠)</th><th>الترتيب</th>${mu?'<th>ترتيب الصف</th>':''}</tr>`;
+c.s.forEach((s,i)=>{const t=T(s);h+='<tr>'+nm(s,i)+t.a.map(x=>`<td>${fmt(x)}</td>`).join('')+`<td class="s">${fmt(t.w)}</td><td>${inp(i,'x0',15,s.v.x0)}</td><td>${inp(i,'x1',15,s.v.x1)}</td><td class="s">${fmt(t.e)}</td><td class="s">${fmt(t.y)}</td><td>${lab(RKm.get(s),'c')}</td>${mu?`<td>${lab(RKm.get(s),'g')}</td>`:''}</tr>`});
 return h+'</table>'}
 
 const topBar=()=>`<div class="box"><div class="row"><button id="bk">حفظ نسخة احتياطية</button><button id="mg" class="tb">دمج نسخة من جهاز آخر</button><button id="rs" class="tb">استرجاع نسخة</button></div></div>`;
-const tools=()=>`<div class="box"><div class="row"><button id="ex">تصدير إلى إكسل</button><button id="cp" class="tb">تغيير الرقم السري</button></div></div>`;
+const tools=()=>`<div class="box"><div class="row"><button id="ex">تصدير إلى إكسل</button><button id="pt">طباعة</button><button id="cp" class="tb">تغيير الرقم السري</button></div></div>`;
 
 function commit(t){const s=S.cls[cur].s[+t.dataset.i],k=t.dataset.k,mx=+t.dataset.mx;let x=lat(t.value),v;
 if(x==='')v=undefined;else if(/^غ\.?م$/.test(x))v='غم';else if(x==='غ')v='غ';else{v=parseFloat(x);if(isNaN(v)||v<0||v>mx){A('الدرجة يجب أن تكون بين ٠ و'+ar(mx)+' أو غ أو غ.م');R();return}}
@@ -135,6 +162,7 @@ else if(t.id==='as'){const n=$('#sn').value.trim();if(n){c.s.push({n,v:{}});save
 else if(t.id==='im'){$('#imp').hidden=!$('#imp').hidden}
 else if(t.id==='ia'){$('#ta').value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(n=>c.s.push({n,v:{}}));save();R()}
 else if(t.id==='ex')exp();
+else if(t.id==='pt')prDlg();
 else if(t.id==='bk')dl('رصد-الدرجات-نسخة.json',JSON.stringify(S),'application/json');
 else if(t.id==='rs'){mode=1;$('#fl').click()}
 else if(t.id==='mg'){mode=2;$('#fl').click()}
@@ -151,6 +179,38 @@ ${lbl(k)}
 موافق = اعتماد النسخة، إلغاء = إبقاء الحالي`))s.v[k]=b}}}
 save();R();A('تم الدمج')}
 
+function pasteGrid(t,txt){const c=S.cls[cur],rows=[...t.closest('table').querySelectorAll('tr')].filter(r=>r.querySelector('.cell')),ri=rows.indexOf(t.closest('tr')),ci=[...rows[ri].querySelectorAll('.cell')].indexOf(t);
+const L=txt.replace(/\r/g,'').split('\n');if(L.length>1&&L[L.length-1]==='')L.pop();
+let ok=0,bad=0,ex=0,xc=0;
+L.forEach((ln,r)=>{if(ri+r>=rows.length){ex++;return}const cs=[...rows[ri+r].querySelectorAll('.cell')];
+ln.split('\t').forEach((x,j)=>{x=lat(x);const g=cs[ci+j];if(!g){if(x!=='')xc++;return}if(x==='')return;
+let v;if(/^غ\.?م$/.test(x))v='غم';else if(x==='غ')v='غ';else{v=/^\d+(\.\d+)?$/.test(x)?parseFloat(x):NaN;if(isNaN(v)||v>+g.dataset.mx){bad++;return}}
+c.s[+g.dataset.i].v[g.dataset.k]=v;ok++})});
+save();R();
+const m=[];if(ok>1||bad||ex||xc)m.push('تم لصق '+ar(ok)+' درجة.');if(bad)m.push('رُفضت '+ar(bad)+' درجة (أكبر من الحد الأقصى أو غير صالحة).');if(ex)m.push('تم تجاهل '+ar(ex)+' سطرًا زائدًا عن عدد الطلاب.');if(xc)m.push('تم تجاهل '+ar(xc)+' قيمة خارج الأعمدة المتاحة.');
+if(m.length)A(m.join('\n'))}
+document.addEventListener('paste',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cell'))return;e.preventDefault();pasteGrid(t,(e.clipboardData||window.clipboardData).getData('text'))});
+
+async function prDlg(){const c=S.cls[cur];if(!c)return A('أضف صفًا أولًا');
+const dm=Math.min(3,Math.max(0,new Date().getMonth()-8)),q=(i,v)=>d=>d.querySelector(i).value;
+const r=await dlg('',{w:420,ok:'طباعة',html:`<h3 style="margin:0 0 6px">طباعة</h3><div class="row"><label>النوع</label><select id="k1"><option value="s">كشف الصف (كل الطلاب)</option><option value="c">بطاقة الطالب (طالب واحد)</option></select></div><div class="row"><label>الفترة</label><select id="k2"><option value="m">شهرية</option><option value="t">فصلية</option></select></div><div class="row"><label>الشهر (للشهرية)</label><select id="k3">${MN.map((m,i)=>`<option value="${i}" ${i==dm?'selected':''}>${m}</option>`).join('')}</select></div><div class="row"><label>الطالب (للبطاقة)</label><select id="k4">${c.s.map((s,i)=>`<option value="${i}">${esc(s.n)}</option>`).join('')}</select></div>`,
+get:d=>({k:q('#k1')(d),p:q('#k2')(d),m:+q('#k3')(d),s:+q('#k4')(d)})});
+if(r)doPrint(c,r)}
+function doPrint(c,o){const RK=ranks(),m=o.m,AT='السلوك والمواظبة',mu=multi(c);
+const HD=['مديرية التربية والتعليم بدمياط','إدارة فارسكور التعليمية','مدرسة محمد حسن الزيات للتعليم الأساسي'].map(x=>`<div>${x}</div>`).join('');
+let cols,rows,title;
+if(o.k==='s'){if(!c.s.length)return A('لا يوجد طلاب في هذا الصف');
+if(o.p==='m'){title='كشف متوسطات شهر '+MN[m];cols=['م','الاسم','تقييم ('+ar(20)+')','واجب ('+ar(10)+')',AT+' ('+ar(10)+')','المجموع ('+ar(40)+')'];
+rows=c.s.map((s,i)=>[ar(i+1),esc(s.n),...['t','h','a'].map(k=>fmt(mAvg(s,m,k))),fmt(mTot(s,m))])}
+else{title='كشف الفصل الدراسي الأول';cols=['م','الاسم','متوسط التقييم','متوسط الواجب','متوسط '+AT,'مجموع الفصل ('+ar(40)+')','اختبار أكتوبر ('+ar(15)+')','اختبار نوفمبر ('+ar(15)+')','مجموع الاختبارين ('+ar(30)+')','أعمال السنة ('+ar(70)+')','الترتيب'];if(mu)cols.push('ترتيب الصف');
+rows=c.s.map((s,i)=>{const t=T(s),r=RK.get(s);return[ar(i+1),esc(s.n),...t.a.map(fmt),fmt(t.w),dv(s.v.x0)||'–',dv(s.v.x1)||'–',fmt(t.e),fmt(t.y),lab(r,'c'),...(mu?[lab(r,'g')]:[])]})}}
+else{const s=c.s[o.s];if(!s)return A('اختر طالبًا');const t=T(s),r=RK.get(s),mr=i=>[MN[i],...['t','h','a'].map(k=>fmt(mAvg(s,i,k))),fmt(mTot(s,i))];
+cols=['الشهر','تقييم ('+ar(20)+')','واجب ('+ar(10)+')',AT+' ('+ar(10)+')','المجموع ('+ar(40)+')'];
+if(o.p==='m'){title='بطاقة الطالب: '+esc(s.n)+' — شهر '+MN[m];rows=[mr(m)];if(m==1||m==2)rows.push(['اختبار '+MN[m],'','','',dv(s.v['x'+(m-1)])||'–'])}
+else{title='بطاقة الطالب: '+esc(s.n)+' — الفصل الدراسي الأول';rows=[0,1,2,3].map(mr);rows.push(['متوسط الفصل',...t.a.map(fmt),fmt(t.w)],['اختبار أكتوبر','','','',dv(s.v.x0)||'–'],['اختبار نوفمبر','','','',dv(s.v.x1)||'–'],['مجموع الاختبارين','','','',fmt(t.e)],['أعمال السنة (من '+ar(70)+')','','','',fmt(t.y)],['الترتيب في الفصل','','','',lab(r,'c')]);if(mu)rows.push(['الترتيب في الصف','','','',lab(r,'g')])}}
+$('#pr').innerHTML=`<table><thead><tr><td class="ph" colspan="${cols.length}">${HD}<div>${esc(c.name)}</div><div>${title}</div></td></tr><tr>${cols.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,j)=>`<td${o.k==='s'&&j==1?' class="nm"':''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+setTimeout(()=>window.print(),150)}
+
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
 function exp(){const c=S.cls[cur];if(!c)return;const q=x=>`"${String(x).replace(/"/g,'""')}"`,ev=v=>v==null?'':v==='غم'?'غ.م':typeof v==='number'?Math.round(v*100)/100:v;
 const L=['مديرية التربية والتعليم بدمياط','إدارة فارسكور التعليمية','مدرسة محمد حسن الزيات للتعليم الأساسي',c.name,''].map(q);
@@ -163,9 +223,9 @@ const t=T(s);t.a.forEach(x=>r.push(ev(x)));r.push(ev(t.w),ev(s.v.x0),ev(s.v.x1),
 dl(c.name+'.csv','\ufeff'+L.join('\r\n'),'text/csv')}
 
 function dlg(msg,o={}){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#0009;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px';
-d.innerHTML=`<div class="box" style="max-width:${o.w||380}px;width:100%;white-space:pre-line;max-height:90vh;overflow:auto">${o.html||`<p>${esc(msg)}</p>`}${o.input?`<input type="text" id="dI" style="width:100%" value="${esc(o.val||'')}">`:''}<div class="row"><button id="dY">موافق</button>${o.no?'':'<button id="dN" class="tb">إلغاء</button>'}</div></div>`;
+d.innerHTML=`<div class="box" style="max-width:${o.w||380}px;width:100%;white-space:pre-line;max-height:90vh;overflow:auto">${o.html||`<p>${esc(msg)}</p>`}${o.input?`<input type="text" id="dI" style="width:100%" value="${esc(o.val||'')}">`:''}<div class="row"><button id="dY">${o.ok||'موافق'}</button>${o.no?'':'<button id="dN" class="tb">إلغاء</button>'}</div></div>`;
 document.body.appendChild(d);const i=d.querySelector('#dI');if(i)i.focus();
-const done=v=>{d.remove();res(v)};d.querySelector('#dY').onclick=()=>done(o.input?i.value:true);const nb=d.querySelector('#dN');if(nb)nb.onclick=()=>done(o.input?null:false)})}
+const done=v=>{d.remove();res(v)};d.querySelector('#dY').onclick=()=>done(o.get?o.get(d):o.input?i.value:true);const nb=d.querySelector('#dN');if(nb)nb.onclick=()=>done(o.input?null:false)})}
 const A=m=>dlg(m,{no:1}),C=m=>dlg(m),P=(m,v)=>dlg(m,{input:1,val:v});
 const rnd=()=>Array.from({length:8},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 function open(){$('#lk').hidden=true;$('#app').hidden=false;R()}
