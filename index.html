@@ -34,7 +34,7 @@ th.n{background:var(--ac2)}
 .s{background:var(--ac2);font-weight:700}
 .mu{color:var(--mu);font-size:13px}
 #fb{position:fixed;bottom:0;left:0;right:0;background:var(--sf);border-top:2px solid var(--ac);padding:8px;display:flex;gap:10px;justify-content:center;z-index:9}
-#fb button{min-width:80px;padding:10px}
+#fb{flex-wrap:wrap;gap:8px}#fb button{min-width:64px;padding:14px 12px;font-size:18px}
 #lk{text-align:center;padding:50px 16px}#lk input{font-size:24px;text-align:center;width:150px;letter-spacing:6px}
 [hidden]{display:none!important}
 .sc th{position:sticky;top:0;z-index:3}
@@ -57,7 +57,7 @@ tr.top td,tr.top .n{background:var(--hl)}
 <header><div>مديرية التربية والتعليم بدمياط</div><div>إدارة فارسكور التعليمية</div><div>مدرسة محمد حسن الزيات للتعليم الأساسي</div><h1>رصد الدرجات</h1></header>
 <div id="lk" hidden></div>
 <main id="app" hidden></main>
-<div id="fb" hidden><button data-q="غ">غ</button><button data-q="غم">غ.م</button><button data-q="" style="background:var(--mu)">مسح</button></div>
+<div id="fb" hidden><button data-go="D">التالي ↓</button><button data-q="غ">غ</button><button data-q="غم">غ.م</button><button data-q="" style="background:var(--mu)">مسح</button><button data-go="U" style="background:var(--mu)">السابق ↑</button></div>
 <input type="file" id="fl" accept=".json" hidden>
 <script>
 const $=s=>document.querySelector(s),AR='٠١٢٣٤٥٦٧٨٩';
@@ -79,7 +79,7 @@ const avg=a=>{a=a.map(num).filter(x=>x!==null);return a.length?a.reduce((x,y)=>x
 const mAvg=(s,m,c)=>s.v['p'+m]?num(s.v['o'+m+c]):avg(wk(m).map(i=>eff(s,i,c)));
 const mTot=(s,m)=>sum(['t','h','a'].map(c=>mAvg(s,m,c)));
 const T=s=>{const a=['t','h','a'].map(c=>avg([0,1,2,3].map(m=>mAvg(s,m,c)))),w=sum(a),e=sum([s.v.x0,s.v.x1]);return{a,w,e,y:w==null&&e==null?null:(w||0)+(e||0)}};
-const inp=(i,k,mx,v,fl)=>{const cp=fl&&mx<fl,ov=typeof v==='number'&&v>mx;return `<input class="cell${cp?' cap':''}${ov?' over':''}"${cp||ov?` title="${ov?'القيمة أعلى من السقف المتبقي ('+ar(mx)+') وتُحسب بالسقف':'السقف المتبقي لهذا الأسبوع '+ar(mx)}"`:''} data-i="${i}" data-k="${k}" data-mx="${mx}" inputmode="decimal" value="${dv(v)}">`};
+const inp=(i,k,mx,v,fl)=>{const cp=fl&&mx<fl,ov=typeof v==='number'&&v>mx;return `<input class="cell${cp?' cap':''}${ov?' over':''}"${cp||ov?` title="${ov?'القيمة أعلى من السقف المتبقي ('+ar(mx)+') وتُحسب بالسقف':'السقف المتبقي لهذا الأسبوع '+ar(mx)}"`:''} data-i="${i}" data-k="${k}" data-mx="${mx}" inputmode="numeric" value="${dv(v)}">`};
 
 function R(){
 const app=$('#app'),old=$('.sc'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0,c=S.cls[cur];
@@ -89,7 +89,7 @@ let h=topBar()+`<div class="box"><div class="row">${S.cls.map((x,i)=>`<button cl
 if(!c){app.innerHTML=h+'<div class="box mu">اختر الصف ورقم الفصل ثم اضغط «إضافة صف» لتبدأ.</div>'+tools();return}
 h+=`<div class="box"><div class="row"><input type="text" id="sn" placeholder="اسم الطالب" size="26"><button id="as">إضافة طالب</button><button id="im" class="tb">لصق أسماء من إكسل</button></div>
 <div id="imp" hidden><textarea id="ta" rows="5" style="width:100%" placeholder="الصق الأسماء هنا، اسم في كل سطر"></textarea><button id="ia">إضافة الأسماء</button></div>
-<div class="mu">غ = غياب بدون عذر (تُحسب صفرًا) · غ.م = غياب بعذر (لا تُحسب). اضغط على الخانة فتظهر الأزرار أسفل الشاشة. ولصق الدرجات من إكسل: انسخ العمود (أو عدة أعمدة) والصقه في خانة أول طالب.</div></div>
+<div class="mu">غ = غياب بدون عذر (تُحسب صفرًا) · غ.م = غياب بعذر (لا تُحسب). اضغط على الخانة فتظهر الأزرار فوق لوحة الأرقام، وينتقل المؤشر تلقائيًا للطالب التالي عند اكتمال الرقم (وإن كان الرقم قد يكمله رقم ثانٍ مثل ١ في التقييم فاضغط «التالي ↓»). ولصق الدرجات من إكسل: انسخ العمود (أو عدة أعمدة) والصقه في خانة أول طالب.</div></div>
 <div class="row" style="margin:0 8px">${MN.map((m,i)=>`<button class="tb ${tab==i?'on':''}" data-t="${i}">${m}</button>`).join('')}<button class="tb ${tab==4?'on':''}" data-t="4">الفصل وأعمال السنة</button><button class="tb ${tab==5?'on':''}" data-t="5">الغياب</button><button class="tb ${tab==6?'on':''}" data-t="6">الإعدادات</button></div>
 ${bodyV(c)}`+tools();
 app.innerHTML=h;const sc=$('.sc');if(sc){sc.scrollLeft=sx;sc.scrollTop=sy;const f=sc.querySelector('tr');if(f)sc.style.setProperty('--h1',f.offsetHeight+'px')}
@@ -131,7 +131,7 @@ else if(t.dataset.sd!==undefined)setDay(t);
 else if(t.dataset.sc!==undefined)setSc(t);
 else if(t.dataset.p!==undefined){const s=S.cls[cur].s[+t.dataset.i];if(t.checked)s.v['p'+t.dataset.p]=1;else delete s.v['p'+t.dataset.p];save();R()}
 else if(t.id==='fl'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.cls)throw 0;if(mode==1){if(await C('سيتم استبدال كل الصفوف والدرجات الحالية بالنسخة. متابعة؟')){S.cls=o.cls;if(o.set)S.set=o.set;cur=0;save();R()}}else merge(o)}catch(x){A('الملف غير صالح')}};r.readAsText(f)}});
-document.addEventListener('focusin',e=>{if(e.target.classList.contains('cell')){act=e.target;$('#fb').hidden=false;act.select()}});
+document.addEventListener('focusin',e=>{if(e.target.classList.contains('cell')){act=e.target;$('#fb').hidden=false;act.select();placeFb();setTimeout(()=>{placeFb();if(act&&act.isConnected&&act.scrollIntoView)act.scrollIntoView({block:'center',inline:'nearest'})},320)}});
 document.addEventListener('focusout',e=>{if(e.target.classList.contains('cell'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.classList.contains('cell')){$('#fb').hidden=true}},200)});
 function nav(t,d){const all=[...document.querySelectorAll('.cell')],i=all.indexOf(t),tr=t.closest('tr');let g=null;
 if(d==='L')g=all[i+1];else if(d==='R')g=all[i-1];
@@ -325,9 +325,25 @@ if(!a.size){A('يجب تفعيل يوم دراسي واحد على الأقل');
 S.set=Object.assign(st,{days:[...a].sort((x,y)=>x-y)});save();R()}
 function setSc(t){const c=S.cls[cur],p=t.dataset.sc.split(':').map(Number);c.sch=c.sch||{};const a=new Set(c.sch[p[0]]||[]);if(t.checked)a.add(p[1]);else a.delete(p[1]);c.sch[p[0]]=[...a].sort((x,y)=>x-y);save();R()}
 
+/* ===== الانتقال التلقائي بعد اكتمال الرقم + شريط الأزرار فوق لوحة الأرقام ===== */
+function cellGrid(t){const tr=t.closest('tr'),rows=[...t.closest('table').querySelectorAll('tr')].filter(r=>r.querySelector('.cell'));return{rows,ri:rows.indexOf(tr),col:[...tr.querySelectorAll('.cell')].indexOf(t)}}
+function nextDown(t){const{rows,ri,col}=cellGrid(t);let g=null;for(let r=ri+1;r<rows.length&&!g;r++)g=rows[r].querySelectorAll('.cell')[col]||null;for(let r=0;r<rows.length&&!g;r++)g=rows[r].querySelectorAll('.cell')[col+1]||null;return g}
+function prevUp(t){const{rows,ri,col}=cellGrid(t);let g=null;for(let r=ri-1;r>=0&&!g;r--)g=rows[r].querySelectorAll('.cell')[col]||null;for(let r=rows.length-1;r>=0&&!g&&col>0;r--)g=rows[r].querySelectorAll('.cell')[col-1]||null;return g}
+function go(t,g,val){const all=[...document.querySelectorAll('.cell')];
+if(val!==undefined)t.value=val;
+else if(t.value===t.defaultValue){if(g)g.focus();return}
+nx=all.indexOf(g||t);commit(t)}
+document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cell'))return;
+if(e.inputType&&!e.inputType.startsWith('insert'))return;
+const x=lat(t.value);if(!/^\d+$/.test(x))return;const n=parseInt(x,10),mx=+t.dataset.mx;
+if(n>mx)return go(t,t,undefined);
+if(n===0||n*10>mx||x.length>=String(mx).length)go(t,nextDown(t))});
+function placeFb(){const f=$('#fb'),v=window.visualViewport;if(!f||!v)return;f.style.bottom=Math.max(0,window.innerHeight-v.height-v.offsetTop)+'px'}
+if(window.visualViewport){visualViewport.addEventListener('resize',placeFb);visualViewport.addEventListener('scroll',placeFb)}
 $('#fb').addEventListener('mousedown',e=>e.preventDefault());
 document.addEventListener('click',async e=>{const t=e.target,D=t.dataset,c=S.cls[cur];
-if(D.q!==undefined){if(act){act.value=D.q==='غم'?'غ.م':D.q;commit(act)}}
+if(D.q!==undefined){if(act)go(act,D.q===''?act:nextDown(act),D.q==='غم'?'غ.م':D.q)}
+else if(D.go!==undefined){if(act)go(act,D.go==='D'?nextDown(act):prevUp(act))}
 else if(D.c!==undefined){cur=+D.c;R()}
 else if(D.t!==undefined){tab=+D.t;R()}
 else if(D.d!==undefined){if(await C('حذف هذا الطالب وكل درجاته؟')){c.s.splice(+D.d,1);save();R()}}
