@@ -131,7 +131,7 @@ else if(t.dataset.sd!==undefined)setDay(t);
 else if(t.dataset.sc!==undefined)setSc(t);
 else if(t.dataset.p!==undefined){const s=S.cls[cur].s[+t.dataset.i];if(t.checked)s.v['p'+t.dataset.p]=1;else delete s.v['p'+t.dataset.p];save();R()}
 else if(t.id==='fl'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.cls)throw 0;if(mode==1){if(await C('سيتم استبدال كل الصفوف والدرجات الحالية بالنسخة. متابعة؟')){S.cls=o.cls;if(o.set)S.set=o.set;cur=0;save();R()}}else merge(o)}catch(x){A('الملف غير صالح')}};r.readAsText(f)}});
-document.addEventListener('focusin',e=>{if(e.target.classList.contains('cell')){act=e.target;$('#fb').hidden=false;act.select();placeFb();setTimeout(()=>{placeFb();if(act&&act.isConnected&&act.scrollIntoView)act.scrollIntoView({block:'center',inline:'nearest'})},320)}});
+document.addEventListener('focusin',e=>{if(e.target.classList.contains('cell')){act=e.target;$('#fb').hidden=false;act.select();placeFb();[80,200,400,700].forEach(ms=>setTimeout(placeFb,ms));setTimeout(()=>{placeFb();if(act&&act.isConnected&&act.scrollIntoView)act.scrollIntoView({block:'center',inline:'nearest'})},320)}});
 document.addEventListener('focusout',e=>{if(e.target.classList.contains('cell'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.classList.contains('cell')){$('#fb').hidden=true}},200)});
 function nav(t,d){const all=[...document.querySelectorAll('.cell')],i=all.indexOf(t),tr=t.closest('tr');let g=null;
 if(d==='L')g=all[i+1];else if(d==='R')g=all[i-1];
@@ -338,8 +338,9 @@ if(e.inputType&&!e.inputType.startsWith('insert'))return;
 const x=lat(t.value);if(!/^\d+$/.test(x))return;const n=parseInt(x,10),mx=+t.dataset.mx;
 if(n>mx)return go(t,t,undefined);
 if(n===0||n*10>mx||x.length>=String(mx).length)go(t,nextDown(t))});
-function placeFb(){const f=$('#fb'),v=window.visualViewport;if(!f||!v)return;f.style.bottom=Math.max(0,window.innerHeight-v.height-v.offsetTop)+'px'}
+function placeFb(){const f=$('#fb'),v=window.visualViewport;if(!f||f.hidden)return;if(!v){f.style.top='';f.style.bottom='0';return}f.style.bottom='auto';f.style.top=Math.max(0,v.offsetTop+v.height-f.offsetHeight)+'px'}
 if(window.visualViewport){visualViewport.addEventListener('resize',placeFb);visualViewport.addEventListener('scroll',placeFb)}
+window.addEventListener('scroll',placeFb,true);window.addEventListener('resize',placeFb)
 $('#fb').addEventListener('mousedown',e=>e.preventDefault());
 document.addEventListener('click',async e=>{const t=e.target,D=t.dataset,c=S.cls[cur];
 if(D.q!==undefined){if(act)go(act,D.q===''?act:nextDown(act),D.q==='غم'?'غ.م':D.q)}
