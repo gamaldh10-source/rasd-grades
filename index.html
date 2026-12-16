@@ -34,7 +34,13 @@ th.n{background:var(--ac2)}
 .s{background:var(--ac2);font-weight:700}
 .mu{color:var(--mu);font-size:13px}
 #fb{position:fixed;bottom:0;left:0;right:0;background:var(--sf);border-top:2px solid var(--ac);padding:8px;display:flex;gap:10px;justify-content:center;z-index:9}
-#fb{flex-wrap:wrap;gap:8px}#fb button{min-width:64px;padding:14px 12px;font-size:18px}
+#fb{flex-wrap:wrap;gap:8px}
+#fb button{touch-action:manipulation}
+#fb.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr;padding:8px}
+#fb.kp[hidden]{display:none}
+#fb.kp button{min-width:0;height:52px;padding:0;font-size:22px;border-radius:10px}
+#fb.kp button.sp{background:var(--mu);font-size:15px}
+.cell[readonly]{caret-color:transparent}#fb button{min-width:64px;padding:14px 12px;font-size:18px}
 #lk{text-align:center;padding:50px 16px}#lk input{font-size:24px;text-align:center;width:150px;letter-spacing:6px}
 [hidden]{display:none!important}
 .sc th{position:sticky;top:0;z-index:3}
@@ -79,7 +85,7 @@ const avg=a=>{a=a.map(num).filter(x=>x!==null);return a.length?a.reduce((x,y)=>x
 const mAvg=(s,m,c)=>s.v['p'+m]?num(s.v['o'+m+c]):avg(wk(m).map(i=>eff(s,i,c)));
 const mTot=(s,m)=>sum(['t','h','a'].map(c=>mAvg(s,m,c)));
 const T=s=>{const a=['t','h','a'].map(c=>avg([0,1,2,3].map(m=>mAvg(s,m,c)))),w=sum(a),e=sum([s.v.x0,s.v.x1]);return{a,w,e,y:w==null&&e==null?null:(w||0)+(e||0)}};
-const inp=(i,k,mx,v,fl)=>{const cp=fl&&mx<fl,ov=typeof v==='number'&&v>mx;return `<input class="cell${cp?' cap':''}${ov?' over':''}"${cp||ov?` title="${ov?'القيمة أعلى من السقف المتبقي ('+ar(mx)+') وتُحسب بالسقف':'السقف المتبقي لهذا الأسبوع '+ar(mx)}"`:''} data-i="${i}" data-k="${k}" data-mx="${mx}" inputmode="numeric" value="${dv(v)}">`};
+const inp=(i,k,mx,v,fl)=>{const cp=fl&&mx<fl,ov=typeof v==='number'&&v>mx;return `<input class="cell${cp?' cap':''}${ov?' over':''}"${cp||ov?` title="${ov?'القيمة أعلى من السقف المتبقي ('+ar(mx)+') وتُحسب بالسقف':'السقف المتبقي لهذا الأسبوع '+ar(mx)}"`:''} data-i="${i}" data-k="${k}" data-mx="${mx}" inputmode="${TOUCH?'none':'numeric'}"${TOUCH?' readonly':''} value="${dv(v)}">`};
 
 function R(){
 const app=$('#app'),old=$('.sc'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0,c=S.cls[cur];
@@ -93,7 +99,7 @@ h+=`<div class="box"><div class="row"><input type="text" id="sn" placeholder="ا
 <div class="row" style="margin:0 8px">${MN.map((m,i)=>`<button class="tb ${tab==i?'on':''}" data-t="${i}">${m}</button>`).join('')}<button class="tb ${tab==4?'on':''}" data-t="4">الفصل وأعمال السنة</button><button class="tb ${tab==5?'on':''}" data-t="5">الغياب</button><button class="tb ${tab==6?'on':''}" data-t="6">الإعدادات</button></div>
 ${bodyV(c)}`+tools();
 app.innerHTML=h;const sc=$('.sc');if(sc){sc.scrollLeft=sx;sc.scrollTop=sy;const f=sc.querySelector('tr');if(f)sc.style.setProperty('--h1',f.offsetHeight+'px')}
-if(nx!=null){const l=document.querySelectorAll('.cell')[nx];l&&l.focus();nx=null}}
+if(nx!=null){const l=document.querySelectorAll('.cell')[nx];l&&l.focus();nx=null}if(act&&!act.isConnected)hideFb()}
 
 const nm=(s,i,lite)=>{const w=warn(s);return `<td class="n">${lite?'':`<button class="x" data-d="${i}" title="حذف">×</button><button class="tb" data-v="${i}" style="padding:1px 8px;font-size:12px;margin-inline:4px">عرض</button>`}<span data-r="${i}" class="wn${w.lvl?' w'+w.lvl:''}" style="cursor:pointer" title="${esc(s.n)}">${ar(i+1)}. ${esc(short(s.n))}</span>${w.total>0&&w.lvl<3?`<span class="cd${w.rem===1?' last':''}" title="الأيام المتبقية على الإنذار ${WL[w.lvl+1]}">${w.rem===1?'⚠ ':''}${ar(w.rem)}</span>`:''}${w.ref?'<span title="يحتاج إحالة للأخصائي الاجتماعي"> 📋</span>':''}</td>`};
 function mTbl(c,m){const ws=wk(m);
@@ -131,8 +137,10 @@ else if(t.dataset.sd!==undefined)setDay(t);
 else if(t.dataset.sc!==undefined)setSc(t);
 else if(t.dataset.p!==undefined){const s=S.cls[cur].s[+t.dataset.i];if(t.checked)s.v['p'+t.dataset.p]=1;else delete s.v['p'+t.dataset.p];save();R()}
 else if(t.id==='fl'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.cls)throw 0;if(mode==1){if(await C('سيتم استبدال كل الصفوف والدرجات الحالية بالنسخة. متابعة؟')){S.cls=o.cls;if(o.set)S.set=o.set;cur=0;save();R()}}else merge(o)}catch(x){A('الملف غير صالح')}};r.readAsText(f)}});
-document.addEventListener('focusin',e=>{if(e.target.classList.contains('cell')){act=e.target;$('#fb').hidden=false;act.select();placeFb();[80,200,400,700].forEach(ms=>setTimeout(placeFb,ms));setTimeout(()=>{placeFb();if(act&&act.isConnected&&act.scrollIntoView)act.scrollIntoView({block:'center',inline:'nearest'})},320)}});
-document.addEventListener('focusout',e=>{if(e.target.classList.contains('cell'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.classList.contains('cell')){$('#fb').hidden=true}},200)});
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cell'))return;
+const p=act;if(TOUCH&&p&&p!==t&&p.isConnected&&p.value!==p.defaultValue){nx=[...document.querySelectorAll('.cell')].indexOf(t);commit(p);return}
+act=t;fresh=true;$('#fb').hidden=false;t.select();setPad();setTimeout(()=>{if(act===t&&t.isConnected&&t.scrollIntoView)t.scrollIntoView({block:'center',inline:'nearest'})},60)});
+document.addEventListener('focusout',e=>{if(TOUCH)return;if(e.target.classList.contains('cell'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.classList.contains('cell')){$('#fb').hidden=true}},200)});
 function nav(t,d){const all=[...document.querySelectorAll('.cell')],i=all.indexOf(t),tr=t.closest('tr');let g=null;
 if(d==='L')g=all[i+1];else if(d==='R')g=all[i-1];
 else{const rows=[...t.closest('table').querySelectorAll('tr')].filter(r=>r.querySelector('.cell')),ri=rows.indexOf(tr),col=[...tr.querySelectorAll('.cell')].indexOf(t);
@@ -335,16 +343,30 @@ else if(t.value===t.defaultValue){if(g)g.focus();return}
 nx=all.indexOf(g||t);commit(t)}
 document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cell'))return;
 if(e.inputType&&!e.inputType.startsWith('insert'))return;
-const x=lat(t.value);if(!/^\d+$/.test(x))return;const n=parseInt(x,10),mx=+t.dataset.mx;
+auto(t)});
+/* ===== لوحة أرقام مدمجة للهاتف (بدل لوحة الآيفون) ===== */
+const TOUCH=window.__TOUCH!==undefined?window.__TOUCH:!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+let fresh=true;
+function setPad(){const f=$('#fb');document.body.style.paddingBottom=(TOUCH&&f&&!f.hidden)?f.offsetHeight+'px':''}
+function hideFb(){const f=$('#fb');f.hidden=true;act=null;setPad()}
+function auto(t){const x=lat(t.value);if(!/^\d+$/.test(x))return;const n=parseInt(x,10),mx=+t.dataset.mx;
 if(n>mx)return go(t,t,undefined);
-if(n===0||n*10>mx||x.length>=String(mx).length)go(t,nextDown(t))});
-function placeFb(){const f=$('#fb'),v=window.visualViewport;if(!f||f.hidden)return;if(!v){f.style.top='';f.style.bottom='0';return}f.style.bottom='auto';f.style.top=Math.max(0,v.offsetTop+v.height-f.offsetHeight)+'px'}
-if(window.visualViewport){visualViewport.addEventListener('resize',placeFb);visualViewport.addEventListener('scroll',placeFb)}
-window.addEventListener('scroll',placeFb,true);window.addEventListener('resize',placeFb)
+if(n===0||n*10>mx||x.length>=String(mx).length)go(t,nextDown(t))}
+function kdigit(d){const t=act;if(!t||!t.isConnected)return;let x=fresh?'':lat(t.value);if(!/^\d*$/.test(x))x='';x+=d;fresh=false;t.value=ar(x);auto(t)}
+function kback(){const t=act;if(!t||!t.isConnected)return;if(fresh){fresh=false;go(t,t,'');return}const x=lat(t.value);t.value=/^\d+$/.test(x)?ar(x.slice(0,-1)):''}
+function kdone(){const t=act;if(t&&t.isConnected&&t.value!==t.defaultValue){nx=null;commit(t)}else if(t)t.blur();hideFb()}
+if(TOUCH){const f=$('#fb');f.classList.add('kp');
+const d=n=>`<button data-kd="${n}">${ar(n)}</button>`;
+f.innerHTML=d(7)+d(8)+d(9)+'<button class="sp" data-kb="1">⌫ مسح</button>'+d(4)+d(5)+d(6)+'<button class="sp" data-go="U">↑ السابق</button>'+d(1)+d(2)+d(3)+'<button class="sp" data-go="D">↓ التالي</button>'+d(0)+'<button data-q="غ">غ</button><button data-q="غم">غ.م</button><button class="sp" data-kx="1">تم</button>'}
+document.addEventListener('click',e=>{if(!TOUCH||!act)return;const t=e.target;if(t.closest&&(t.closest('#fb')||t.closest('.box')||t.classList.contains('cell')))return;hideFb()},true);
+
 $('#fb').addEventListener('mousedown',e=>e.preventDefault());
 document.addEventListener('click',async e=>{const t=e.target,D=t.dataset,c=S.cls[cur];
 if(D.q!==undefined){if(act)go(act,D.q===''?act:nextDown(act),D.q==='غم'?'غ.م':D.q)}
 else if(D.go!==undefined){if(act)go(act,D.go==='D'?nextDown(act):prevUp(act))}
+else if(D.kd!==undefined)kdigit(D.kd)
+else if(D.kb!==undefined)kback()
+else if(D.kx!==undefined)kdone()
 else if(D.c!==undefined){cur=+D.c;R()}
 else if(D.t!==undefined){tab=+D.t;R()}
 else if(D.d!==undefined){if(await C('حذف هذا الطالب وكل درجاته؟')){c.s.splice(+D.d,1);save();R()}}
